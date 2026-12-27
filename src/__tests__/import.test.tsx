@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { serializeFmap } from '@/core/fmap';
+import { serializeWpilibField } from '@/core/wpilib';
 import { builtinSets } from '@/data/builtinSets';
 import { useLibrary } from '@/state/library';
 
@@ -41,6 +42,19 @@ describe('ImportScreen', () => {
     expect(mockSaved).toHaveLength(1);
     expect(useLibrary.getState().userSets[0]).toMatchObject({ name: 'practice', id: 'uuid-1' });
     expect(useLibrary.getState().userSets[0]!.fiducials).toHaveLength(3);
+  });
+
+  it('imports a WPILib field JSON with its own field info', async () => {
+    const field = { lengthM: 10, widthM: 5, season: '2027', game: 'Test' };
+    const fiducials = builtinSets[0]!.fiducials.slice(0, 2);
+    const text = serializeWpilibField({ name: 'Practice', fiducials, field });
+    await render(<ImportScreen pick={async () => ({ name: 'practice.json', text })} />);
+    await fireEvent.press(screen.getByText('Choose file'));
+    expect(await screen.findByText('2 tags: IDs 1, 2')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Import…'));
+    await fireEvent.press(screen.getByText('Import'));
+    await waitFor(() => expect(mockSaved).toHaveLength(1));
+    expect(mockSaved[0]).toMatchObject({ name: 'practice', field });
   });
 
   it('shows every validation error for an invalid file', async () => {

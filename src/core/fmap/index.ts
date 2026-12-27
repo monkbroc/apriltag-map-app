@@ -8,7 +8,8 @@ import {
   rotationOf,
   translationOf,
 } from '../math';
-import type { Fiducial, FmapDoc } from '../types';
+import { safeFileName } from '../fileName';
+import type { Fiducial, ParseResult } from '../types';
 
 /** Rotations further than this from orthonormal are rejected on import (R-5.9.3). */
 export const ORTHONORMAL_TOLERANCE = 1e-3;
@@ -26,8 +27,6 @@ const fmapSchema = z.object({
   type: z.string(),
   fiducials: z.array(fiducialSchema),
 });
-
-export type ParseResult = { ok: true; doc: FmapDoc } | { ok: false; errors: string[] };
 
 /** Parse and validate .fmap text (R-3.1, R-5.9.3). */
 export function parseFmap(text: string): ParseResult {
@@ -86,7 +85,7 @@ export function parseFmap(text: string): ParseResult {
   }
 
   if (errors.length) return { ok: false, errors };
-  return { ok: true, doc: { type, fiducials: out } };
+  return { ok: true, fiducials: out };
 }
 
 function round6(v: number): number {
@@ -118,10 +117,5 @@ export function serializeFmap(fiducials: readonly Fiducial[]): string {
 
 /** File-system-safe file name for a tag set (R-5.9.1). */
 export function fmapFileName(name: string): string {
-  const safe = name
-    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^\.+/, '');
-  return `${safe || 'tagset'}.fmap`;
+  return `${safeFileName(name)}.fmap`;
 }

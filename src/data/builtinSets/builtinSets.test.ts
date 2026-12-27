@@ -1,5 +1,6 @@
 import { builtinSets, isBuiltinId } from '.';
 import { parseFmap, serializeFmap } from '@/core/fmap';
+import { toWpilib } from '@/core/fieldFrame';
 import { apply3, rotationOf, translationOf } from '@/core/math';
 
 import wpilib from '../../../scripts/data/wpilib-2026-rebuilt-welded.json';
@@ -15,13 +16,26 @@ describe('FRC 2026 built-in set', () => {
     expect(isBuiltinId('something-else')).toBe(false);
   });
 
-  it('matches the WPILib layout shifted to a field-center origin', () => {
+  it('has the field size and labels from the WPILib file', () => {
+    expect(frc2026.field).toEqual({
+      lengthM: 16.541,
+      widthM: 8.069,
+      season: '2026',
+      game: 'Rebuilt',
+    });
+  });
+
+  // The 2026 file (blue-corner origin) checks the frame independently of the 2027 one.
+  it('matches the pre-2027 WPILib layout in both frames', () => {
     const { length, width } = wpilib.field;
     for (const w of wpilib.tags) {
       const [x, y, z] = translationOf(tag(w.ID).transform);
       expect(x).toBeCloseTo(w.pose.translation.x - length / 2, 5);
       expect(y).toBeCloseTo(w.pose.translation.y - width / 2, 5);
       expect(z).toBeCloseTo(w.pose.translation.z, 5);
+      const [x27, y27] = translationOf(toWpilib(tag(w.ID).transform));
+      expect(x27).toBeCloseTo(length / 2 - w.pose.translation.x, 9);
+      expect(y27).toBeCloseTo(width / 2 - w.pose.translation.y, 9);
     }
   });
 
@@ -42,9 +56,12 @@ describe('FRC 2026 built-in set', () => {
     expect(apply3(rotationOf(t1.transform), [0, 0, 1])[2]).toBeCloseTo(1, 6);
   });
 
-  it('survives a serialize/parse round trip unchanged', () => {
+  it('survives an .fmap round trip', () => {
     const again = parseFmap(serializeFmap(frc2026.fiducials));
     if (!again.ok) throw new Error(again.errors.join());
-    expect(again.doc.fiducials).toEqual(frc2026.fiducials);
+    expect(again.fiducials).toHaveLength(32);
+    again.fiducials.forEach((f, i) =>
+      f.transform.forEach((v, j) => expect(v).toBeCloseTo(frc2026.fiducials[i]!.transform[j]!, 5)),
+    );
   });
 });

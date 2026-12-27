@@ -29,5 +29,6 @@ Third-party code included in this repository keeps its own license:
 
 - `modules/apriltag-ar/cpp/apriltag/` — AprilTag 3, BSD 2-Clause, Copyright (C) 2013-2016,
   The Regents of The University of Michigan. See `modules/apriltag-ar/cpp/apriltag/LICENSE.md`.
-- `scripts/data/wpilib-2026-rebuilt-welded.json` — WPILib field layout, BSD 3-Clause,
+- `src/data/builtinSets/frc2026.wpilib.json` and
+  `scripts/data/wpilib-2026-rebuilt-welded.json` — WPILib field layouts, BSD 3-Clause,
   Copyright (c) 2009-2026 FIRST and other WPILib contributors.

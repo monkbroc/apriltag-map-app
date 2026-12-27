@@ -11,6 +11,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
+import { toWpilib } from '@/core/fieldFrame';
 import { hitTest, zoomAbout, type Layout, type MapBounds } from '@/core/mapView';
 import { apply3, rotationOf, translationOf, type Mat4 } from '@/core/math';
 import type { FieldDimensions } from '@/core/types';
@@ -19,22 +20,29 @@ import { useTheme } from './theme';
 
 export interface MapTag {
   id: number;
+  /** Pose in the stored frame, like `Fiducial.transform`. */
   transform: Mat4;
 }
+
+const inWpilibFrame = (tag: MapTag): MapTag => ({
+  id: tag.id,
+  transform: toWpilib(tag.transform),
+});
 
 const MAX_ZOOM = 12;
 /** Font size the tag IDs are laid out at before scaling into the map. */
 const LABEL_FONT = 10;
 
 /**
- * Top-down field map (R-5.7). Field +X points right and +Y up on screen; the axes are drawn at
- * the WPIBlue origin (blue-alliance corner). Pinch to zoom, drag to pan, double-tap to reset.
+ * Top-down field map (R-5.7). Drawn in the WPILib 2027 frame: +X points right, toward the
+ * blue alliance wall, and +Y up, with the axes at field center. Pinch to zoom, drag to pan,
+ * double-tap to reset.
  * Markers and their tap areas scale with the zoom. In comparison mode, `previous` poses are
  * drawn as hollow grey markers.
  */
 export function FieldMap({
-  tags,
-  previous,
+  tags: storedTags,
+  previous: storedPrevious,
   field,
   onTagPress,
   style,
@@ -47,6 +55,8 @@ export function FieldMap({
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
+  const tags = useMemo(() => storedTags.map(inWpilibFrame), [storedTags]);
+  const previous = useMemo(() => storedPrevious?.map(inWpilibFrame), [storedPrevious]);
   const [layout, setLayout] = useState<Layout>({ width: 1, height: 1 });
 
   const bounds: MapBounds = useMemo(() => {
@@ -70,8 +80,6 @@ export function FieldMap({
   // Sized so two-digit IDs fit inside the dot.
   const fontSize = markerR * 1.15;
   const prevIds = new Set((previous ?? []).map((p) => p.id));
-  const blueX = -field.lengthM / 2;
-  const blueY = -field.widthM / 2;
 
   // ---- zoom and pan (UI thread)
   const scale = useSharedValue(1);
@@ -209,20 +217,20 @@ export function FieldMap({
               stroke={t.fieldLine}
               strokeWidth={markerR / 3}
             />
-            {/* WPIBlue origin (blue-alliance corner) and axes: +X red, +Y green */}
+            {/* Origin (field center) and axes: +X red, +Y green */}
             <Line
-              x1={sx(blueX)}
-              y1={sy(blueY)}
-              x2={sx(blueX + 1)}
-              y2={sy(blueY)}
+              x1={sx(0)}
+              y1={sy(0)}
+              x2={sx(1)}
+              y2={sy(0)}
               stroke={t.red}
               strokeWidth={markerR / 2}
             />
             <Line
-              x1={sx(blueX)}
-              y1={sy(blueY)}
-              x2={sx(blueX)}
-              y2={sy(blueY + 1)}
+              x1={sx(0)}
+              y1={sy(0)}
+              x2={sx(0)}
+              y2={sy(1)}
               stroke={t.green}
               strokeWidth={markerR / 2}
             />

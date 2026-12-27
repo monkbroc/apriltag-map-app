@@ -8,7 +8,7 @@ import { TagTable } from '@/components/TagTable';
 import { spacing, useTheme } from '@/components/theme';
 import { Button, PromptDialog, Screen } from '@/components/ui';
 import { DEFAULT_FIELD } from '@/core/config';
-import { fromWpiBlue } from '@/core/fieldFrame';
+import { fromWpilib } from '@/core/fieldFrame';
 import { transformFromPose } from '@/core/pose';
 import { computeScanOutcome, freshResult, isoDate } from '@/core/session';
 import { nameError, uniqueName, useLibrary } from '@/state/library';
@@ -25,7 +25,7 @@ export default function ReviewScreen() {
   const fiducials = useMemo(() => {
     const reference = Object.entries(session.freshReferences).map(([id, pose]) => ({
       id: Number(id),
-      transform: fromWpiBlue(transformFromPose(pose), DEFAULT_FIELD),
+      transform: fromWpilib(transformFromPose(pose)),
     }));
     const outcome = computeScanOutcome(
       session.aggregated(),
@@ -42,7 +42,7 @@ export default function ReviewScreen() {
       <ScrollView contentContainerStyle={styles.pad}>
         <Text style={{ color: t.text }}>{fiducials.length} tags placed in the field frame.</Text>
         <FieldMap tags={fiducials} field={DEFAULT_FIELD} style={{ aspectRatio: 1.3 }} />
-        <TagTable fiducials={fiducials} field={DEFAULT_FIELD} />
+        <TagTable fiducials={fiducials} />
         <Button title="Save as new" onPress={() => setNaming(true)} />
         <Button
           title="Discard"

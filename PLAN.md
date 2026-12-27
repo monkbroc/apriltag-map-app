@@ -71,18 +71,19 @@ and tested on Windows before any device work starts.
      core/                   # pure TS, no RN imports, ≥80% coverage
        config.ts             # all tuning constants
        math/                 # mat4, quaternion, euler
-       fmap/                 # schema, parse, serialize, validate
+       fmap/                 # Limelight .fmap: schema, parse, serialize, validate
+       wpilib/               # WPILib 2027 field JSON: schema, parse, serialize
        scan/                 # observation filtering + averaging
        align/                # 4-DoF yaw + translation fit
        diff/                 # per-tag deltas, % change, classification
        merge/                # replace-all-seen merge
-     data/builtinSets/       # frc2026.fmap.json + index.ts registry
+     data/builtinSets/       # frc2026.wpilib.json + index.ts registry
      storage/                # one JSON file per set
      state/                  # zustand stores (library, scan session)
      components/             # FieldMap, TagTable, JsonView, DeltaRow, HUD...
      native/                 # TS wrapper around the Expo module
    modules/apriltag-ar/      # local Expo Module (Swift/Kotlin/C)
-   scripts/                  # build-android.mjs, convert-wpilib-layout.ts
+   scripts/                  # build-android.mjs, check-android-env.mjs
    *.test.ts colocated
    ```
 
@@ -173,13 +174,8 @@ Write the tests first, in each module. Jest runs these in Node with no React Nat
 ## Phase 4 — Data, storage, state, and the non-AR UI
 
 1. **Built-in FRC 2026 set**
-   - Get the official 2026 layout: the WPILib `2026-*.json` field layout and/or Limelight's published FRC 2026 `.fmap`.
-   - Write `scripts/convert-wpilib-layout.ts`. It:
-     - changes the origin from the blue-alliance corner to field center (subtract half the field length and width)
-     - converts the quaternions to row-major 4×4 matrices
-     - sets size = 165.1 and family = `apriltag3_36h11_classic`
-     - writes `src/data/builtinSets/frc2026.fmap.json`, with the field dimensions as metadata
-   - Cross-check against Limelight's published map, if one is available. Add a unit test that freezes a few known tag poses (R-3.3.2).
+   - Copy WPILib's 2027-format `2026-rebuilt-welded.json` to `src/data/builtinSets/frc2026.wpilib.json`. `core/wpilib` parses it when the app loads (see `docs/field-format.md`).
+   - Cross-check against WPILib's pre-2027 file for the same field. Add a unit test that freezes a few known tag poses (R-3.3.2).
    - Write the registry `index.ts`.
 2. **`storage/`**
    - `TagSetRepository` with `list` (which reads the `tagsets/` folder), `get`, `create`, `update`, and `delete`, on top of `expo-file-system`.
@@ -280,7 +276,7 @@ Write the tests first, in each module. Jest runs these in Node with no React Nat
 2. Measure against R-7.1 (≤ 3 cm RMS and ≤ 1.5°). Tune the constants in `config.ts` and the detector parameters.
 3. Profile detection rate and UI frame rate on mid-range devices (R-7.2), and adjust the decimation and thread count.
 4. Accessibility pass (R-7.3).
-5. Load the exported `.fmap` onto a Limelight and check that MegaTag localization gives sensible robot poses.
+5. Load the exported WPILib JSON into PhotonVision and the exported `.fmap` onto a Limelight. Check that both give sensible robot poses.
 
 ## Phase 8 — Internal release
 

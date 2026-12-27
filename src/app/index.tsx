@@ -54,7 +54,7 @@ export default function LibraryScreen() {
         <>
           <Button title="New scan" onPress={() => router.push('/scan/new')} style={styles.flex} />
           <Button
-            title="Import .fmap"
+            title="Import map"
             variant="secondary"
             onPress={() => router.push('/import')}
             style={styles.flex}

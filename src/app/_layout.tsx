@@ -32,7 +32,7 @@ export default function RootLayout() {
         <Stack.Screen name="scan/align" options={{ title: 'Align to field' }} />
         <Stack.Screen name="scan/compare" options={{ title: 'Compare' }} />
         <Stack.Screen name="scan/review" options={{ title: 'Review scan' }} />
-        <Stack.Screen name="import" options={{ title: 'Import .fmap' }} />
+        <Stack.Screen name="import" options={{ title: 'Import map' }} />
         <Stack.Screen name="licenses" options={{ title: 'Licenses' }} />
       </Stack>
       <StatusBar style="auto" />

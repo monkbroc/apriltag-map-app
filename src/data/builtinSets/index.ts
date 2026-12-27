@@ -1,35 +1,33 @@
 /**
  * Built-in, read-only tag sets (R-4). To add a season:
- *   1. node scripts/convert-wpilib-layout.mjs <wpilib layout.json> src/data/builtinSets/<name>.fmap.json
+ *   1. copy WPILib's 2027-format field JSON (allwpilib `fields/`) to <name>.wpilib.json here
  *   2. add an entry below.
  */
-import { parseFmap } from '@/core/fmap';
 import type { TagSet } from '@/core/types';
+import { parseWpilibField } from '@/core/wpilib';
 
-import frc2026 from './frc2026.fmap.json';
+import frc2026 from './frc2026.wpilib.json';
 
 interface BuiltinSource {
   id: string;
   name: string;
-  fmap: unknown;
-  field: { lengthM: number; widthM: number };
+  json: unknown;
 }
 
 const sources: BuiltinSource[] = [
   {
-    // Source: WPILib v2026.2.2 2026-rebuilt-welded.json (BSD-3-Clause), converted to field center.
-    // Matches Limelight's downloadable FRC2026_WELDED.fmap within 0.001 mm.
+    // Source: WPILib `main` 2026-rebuilt-welded.json (BSD-3-Clause), in the 2027 field frame
+    // (wpilibsuite/allwpilib#9590). Copied unchanged.
     id: 'builtin-frc2026',
     name: 'FRC 2026',
-    fmap: frc2026,
-    field: { lengthM: 16.541, widthM: 8.069 },
+    json: frc2026,
   },
 ];
 
 const EPOCH = '2026-01-01T00:00:00.000Z';
 
 function load(source: BuiltinSource): TagSet {
-  const parsed = parseFmap(JSON.stringify(source.fmap));
+  const parsed = parseWpilibField(source.json);
   if (!parsed.ok) {
     throw new Error(`Built-in set ${source.name} is invalid: ${parsed.errors.join('; ')}`);
   }
@@ -40,8 +38,8 @@ function load(source: BuiltinSource): TagSet {
     createdAt: EPOCH,
     updatedAt: EPOCH,
     builtin: true,
-    field: source.field,
-    fiducials: parsed.doc.fiducials,
+    field: parsed.field,
+    fiducials: parsed.fiducials,
   };
 }
 

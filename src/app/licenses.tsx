@@ -33,7 +33,8 @@ export default function LicensesScreen() {
     <Screen>
       <ScrollView contentContainerStyle={styles.pad}>
         <Text style={[styles.intro, { color: t.text }]}>
-          AprilTag Map builds Limelight .fmap files by scanning a field with your phone.
+          AprilTag Map builds AprilTag field maps for PhotonVision and Limelight by scanning a field
+          with your phone.
         </Text>
         {LICENSES.map((l) => (
           <Text key={l.name} style={{ color: t.text }}>

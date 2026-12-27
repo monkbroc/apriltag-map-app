@@ -55,5 +55,7 @@ gcc -O2 -w -I.. -I../apriltag -o atag_test atag_bridge_test.c ../atag_bridge.c .
 
 ## 6. Export
 
-- [ ] Export the set, upload it to a Limelight, and check that MegaTag reports a sensible robot
+- [ ] Export the set as WPILib JSON, upload it to PhotonVision (2027), and check that the tag
+      poses it lists match the app's table.
+- [ ] Export the set as `.fmap`, upload it to a Limelight, and check that MegaTag reports a sensible robot
       pose.

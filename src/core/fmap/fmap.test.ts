@@ -40,7 +40,7 @@ describe('serializeFmap', () => {
     const original = [tag(1, 30), tag(7, -120, [-3, 4, 1.2])];
     const parsed = parseFmap(serializeFmap(original));
     if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
-    parsed.doc.fiducials.forEach((f, i) => {
+    parsed.fiducials.forEach((f, i) => {
       const o = original[i]!;
       expect(f.id).toBe(o.id);
       f.transform.forEach((v, j) => expect(v).toBeCloseTo(o.transform[j]!, 5));
@@ -53,7 +53,7 @@ describe('parseFmap', () => {
   it('accepts a valid file and defaults unique to 1', () => {
     const { unique: _unique, ...noUnique } = tag(3);
     const r = parseFmap(docText([noUnique]));
-    expect(r.ok && r.doc.fiducials[0]!.unique).toBe(1);
+    expect(r.ok && r.fiducials[0]!.unique).toBe(1);
   });
 
   it('silently re-orthonormalizes rotations within tolerance', () => {
@@ -61,7 +61,7 @@ describe('parseFmap', () => {
     t[0] = t[0]! + 1e-4;
     const r = parseFmap(docText([{ ...tag(1), transform: t }]));
     if (!r.ok) throw new Error(r.errors.join());
-    expect(orthonormalityError(rotationOf(r.doc.fiducials[0]!.transform))).toBeLessThan(1e-12);
+    expect(orthonormalityError(rotationOf(r.fiducials[0]!.transform))).toBeLessThan(1e-12);
   });
 
   const reject: [string, string, RegExp][] = [
@@ -97,8 +97,8 @@ describe('parseFmap', () => {
       ]),
     );
     if (!r.ok) throw new Error(r.errors.join());
-    expect(r.doc.fiducials.map((f) => f.unique)).toEqual([1, 0]);
-    expect(serializeFmap(r.doc.fiducials)).toContain('"unique": 1');
+    expect(r.fiducials.map((f) => f.unique)).toEqual([1, 0]);
+    expect(serializeFmap(r.fiducials)).toContain('"unique": 1');
   });
 
   it('rejects duplicate ids when unique is true', () => {

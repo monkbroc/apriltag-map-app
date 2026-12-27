@@ -1,8 +1,10 @@
 # AprilTag Map
 
-A React Native (Expo) app for iOS and Android that builds and refines
-[Limelight AprilTag maps](https://docs.limelightvision.io/docs/docs-limelight/pipeline-apriltag/apriltag-map-specification)
-(`.fmap`) by scanning a field with the phone camera, with ARKit/ARCore tracking the phone.
+A React Native (Expo) app for iOS and Android that builds and refines AprilTag field maps by
+scanning a field with the phone camera, with ARKit/ARCore tracking the phone. It exports the
+WPILib 2027 field JSON that PhotonVision uses, and
+[Limelight `.fmap`](https://docs.limelightvision.io/docs/docs-limelight/pipeline-apriltag/apriltag-map-specification)
+files. See [docs/field-format.md](docs/field-format.md) for the format and coordinates.
 
 See [REQUIREMENTS.md](REQUIREMENTS.md) for what the app does and [PLAN.md](PLAN.md) for how it is being built.
 

@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 
 import type { TagSet } from '@/core/types';
 import { nameError, uniqueName, useLibrary } from '@/state/library';
-import { shareTagSet } from '@/storage/export';
+import { shareTagSet, type ExportFormat } from '@/storage/export';
 
 import { ActionMenu, PromptDialog, type MenuItem } from './ui';
 
@@ -18,9 +18,9 @@ export function useSetActions({ onDeleted }: { onDeleted?: () => void } = {}) {
   const [menuFor, setMenuFor] = useState<TagSet | null>(null);
   const [renaming, setRenaming] = useState<TagSet | null>(null);
 
-  const exportSet = async (set: TagSet) => {
+  const exportSet = async (set: TagSet, format: ExportFormat) => {
     try {
-      await shareTagSet(set);
+      await shareTagSet(set, format);
     } catch (e) {
       Alert.alert('Export failed', String(e instanceof Error ? e.message : e));
     }
@@ -42,7 +42,8 @@ export function useSetActions({ onDeleted }: { onDeleted?: () => void } = {}) {
   const items = (set: TagSet, includeOpen: boolean): MenuItem[] => [
     ...(includeOpen ? [{ label: 'Open', onPress: () => router.push(`/sets/${set.id}`) }] : []),
     { label: 'Refine', onPress: () => router.push(`/scan/session?refine=${set.id}`) },
-    { label: 'Export .fmap', onPress: () => exportSet(set) },
+    { label: 'Export WPILib JSON (PhotonVision)', onPress: () => exportSet(set, 'wpilib') },
+    { label: 'Export .fmap (Limelight)', onPress: () => exportSet(set, 'fmap') },
     { label: 'Rename', disabled: set.builtin, onPress: () => setRenaming(set) },
     {
       label: 'Delete',

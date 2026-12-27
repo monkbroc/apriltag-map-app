@@ -1,11 +1,11 @@
 # AprilTag Map App — Requirements
 
 A React Native (Expo) mobile app for iOS and Android that builds and refines
-Limelight AprilTag maps (`.fmap`). It does this by scanning the tags on a real field
+AprilTag field maps for PhotonVision (WPILib 2027 field JSON) and Limelight (`.fmap`). It does this by scanning the tags on a real field
 with the phone camera, while the phone's AR framework (ARKit / ARCore) tracks where
 the phone is.
 
-Reference: [Limelight .fmap specification](https://docs.limelightvision.io/docs/docs-limelight/pipeline-apriltag/apriltag-map-specification)
+References: [docs/field-format.md](docs/field-format.md) (formats and coordinates), [Limelight .fmap specification](https://docs.limelightvision.io/docs/docs-limelight/pipeline-apriltag/apriltag-map-specification)
 
 ---
 
@@ -13,11 +13,11 @@ Reference: [Limelight .fmap specification](https://docs.limelightvision.io/docs/
 
 | Term               | Meaning                                                                                                                                         |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tag set**        | A named collection of fiducials, saved locally. It is exported as one `.fmap` file.                                                             |
+| **Tag set**        | A named collection of fiducials, saved locally. It is exported as one WPILib field JSON or `.fmap` file.                                        |
 | **Fiducial / tag** | One AprilTag entry: `id`, `size`, `transform`, `family`, `unique`.                                                                              |
 | **Scan**           | A camera session that collects repeated observations of tags in the AR world frame.                                                             |
 | **AR world frame** | The coordinate frame ARKit/ARCore sets up when the session starts. It is gravity-aligned (+Y up) but otherwise arbitrary relative to the field. |
-| **Field frame**    | The coordinate frame of the `.fmap` file (see §3.3).                                                                                            |
+| **Field frame**    | The field-centered coordinate frame tag poses are stored in (see §3.3).                                                                         |
 | **Alignment**      | The transform (yaw rotation + translation) that maps the AR world frame onto the field frame.                                                   |
 | **Observation**    | One detection of one tag in one camera frame, turned into a pose in the AR world frame.                                                         |
 
@@ -53,27 +53,36 @@ Reference: [Limelight .fmap specification](https://docs.limelightvision.io/docs/
 
 ### 3.2 Local tag set record
 
-Each saved tag set also stores this metadata, which is not in the `.fmap` file:
+Each saved tag set also stores this metadata:
 
 - `schemaVersion`, `id` (UUID), `name` (required, and unique among the user's sets), `createdAt`, `updatedAt`
+- `field` (optional): length and width in meters, plus the `season` and `game` labels of an imported WPILib file
 - For each tag (optional): `observationCount` from the scan that last set its pose
 
 ### 3.3 Coordinate frame
 
-- **R-3.3.1** The field frame matches Limelight's published FRC `.fmap` files: **origin at the center of the field**, +X along the field length, +Y along the field width, +Z up, right-handed.
+- **R-3.3.1** The stored field frame matches Limelight's published FRC `.fmap` files: **origin at the center of the field**, +X along the field length toward the red alliance wall, +Y along the field width, +Z up, right-handed.
 - **R-3.3.2** A tag's transform maps tag-local coordinates to field coordinates, using the same tag-local axis convention as the Limelight FRC maps. The built-in set (§4) is the reference implementation of this convention. A unit test checks that a known tag in the built-in set faces the expected direction.
-- **R-3.3.4** **WPIBlue in the UI.** The map, tag table, tag editor and fresh-scan reference poses show and accept positions in WPIBlue (Limelight "Field Space (FRC WPIBlue)", as in WPILib): origin at the blue-alliance corner, same axes, so x = x_center + length/2 and y = y_center + width/2. Rotation is the same in both frames. Stored sets, `.fmap` import/export and the JSON view stay field-centered (R-3.3.1). Sets without their own field size (fresh scans, imports) use the FRC 2026 field size.
+- **R-3.3.4** **WPILib 2027 coordinates in the UI.** The map, tag table, tag editor, fresh-scan reference poses, JSON view and WPILib import/export use the WPILib 2027 frame ([allwpilib#9590](https://github.com/wpilibsuite/allwpilib/pull/9590)): origin at field center, +X toward the **blue** alliance wall, +Z up. It is the stored frame turned 180° about Z, so x and y change sign and yaw changes by 180°. Stored sets and `.fmap` import/export stay in the stored frame (R-3.3.1), so sets saved by earlier versions need no migration. Sets without their own field size (fresh scans, `.fmap` imports) use the FRC 2026 field size.
 - **R-3.3.3** The UI shows rotation as **yaw / pitch / roll in degrees** (intrinsic Z-Y-X). It converts to and from the matrix with a round-trip error below 1e-6.
+
+### 3.4 WPILib 2027 field JSON
+
+- **R-3.4.1** Output is a JSON object with `name`, `season`, `game`, `program`, `field-dimensions` (`length` and `width` in meters) and `field-tags`. Each tag has an `ID` and a `pose` with a `translation` (`x`, `y`, `z` in meters) and a `rotation.quaternion` (`W`, `X`, `Y`, `Z`).
+- **R-3.4.2** `name` is the tag set's name and `program` is always `"frc"`. `season` and `game` are the set's own, or `"2027"` and `"Custom"`.
+- **R-3.4.3** Poses are in the WPILib 2027 frame (R-3.3.4).
+- **R-3.4.4** Tags are written sorted by `ID`, translations with at most 6 decimal places and quaternions with at most 9. Of the two equal quaternions, the one whose first non-zero component is positive is written.
+- **R-3.4.5** The format has no tag size, family or `unique`. Imported tags get the default size (R-4.4).
 
 ---
 
 ## 4. Built-in tag sets
 
-- **R-4.1** The app ships with one read-only built-in set: **FRC 2026**. Its data is generated from WPILib's official 2026 welded field layout, shifted to the field-center `.fmap` convention. It matches Limelight's downloadable `FRC2026_WELDED.fmap` within 0.001 mm (checked 2026-11-06).
+- **R-4.1** The app ships with one read-only built-in set: **FRC 2026**. Its data is WPILib's official 2026 welded field JSON in the 2027 format, unchanged. A unit test checks it against WPILib's pre-2027 file for the same field.
 - **R-4.2** Built-in sets cannot be overwritten, renamed or deleted:
   - Refining a built-in set offers only "Save as new".
   - Starting to edit a built-in set asks for a name and creates an editable user copy first.
-- **R-4.3** Built-in sets are defined in a registry (`src/data/builtinSets/`) so that later seasons can be added by dropping in a JSON file plus one registry entry.
+- **R-4.3** Built-in sets are defined in a registry (`src/data/builtinSets/`) so that later seasons can be added by dropping in WPILib's field JSON file plus one registry entry.
 - **R-4.4** FRC 2026 tag size defaults to **165.1 mm**.
 
 ---
@@ -84,7 +93,7 @@ Each saved tag set also stores this metadata, which is not in the `.fmap` file:
 
 - **R-5.1.1** List all tag sets: built-in sets first, then the user's sets sorted by `updatedAt`, newest first. Each row shows the name, tag count, and last-updated date.
 - **R-5.1.2** Actions on each set: Open, **Refine**, Rename (user sets only), Delete (user sets only, with confirmation), and Export. These actions are available both on the library row and on the set detail screen.
-- **R-5.1.3** Global actions: **New scan (fresh set)** and **Import .fmap**.
+- **R-5.1.3** Global actions: **New scan (fresh set)** and **Import map**.
 
 ### 5.2 Starting a scan
 
@@ -120,7 +129,7 @@ Alignment is always a **4-DoF** fit: rotation about the vertical axis (yaw) plus
   - With 2 or more shared tags at different XY positions, fit on positions.
   - With exactly 1 shared tag, use that tag's position and yaw.
   - With no shared tags, show an error and allow the user to rescan or discard.
-- **R-5.4.2** **Fresh mode**: the user picks one or more **reference tags** and gives each a field pose. The pose is typed in by hand (x/y/z in meters and yaw/pitch/roll in degrees). The pose is in WPIBlue (R-3.3.4); the default is the WPIBlue origin with identity rotation. Alignment uses the same fit as R-5.4.1.
+- **R-5.4.2** **Fresh mode**: the user picks one or more **reference tags** and gives each a field pose. The pose is typed in by hand (x/y/z in meters and yaw/pitch/roll in degrees). The pose is in WPILib 2027 coordinates (R-3.3.4); the default is field center with identity rotation. Alignment uses the same fit as R-5.4.1.
 - **R-5.4.3** Show the alignment's RMS residual and the per-tag residuals. Warn when the RMS exceeds the threshold in `config.ts` (5 cm).
 - **R-5.4.4** On the residual list, the user can untick a tag to exclude it from the fit (for example, a tag that was physically moved), then refit. Excluded tags are still updated from the scan.
 
@@ -153,37 +162,38 @@ Alignment is always a **4-DoF** fit: rotation about the vertical axis (yaw) plus
 - **R-5.6.3** The user can edit user sets (see R-4.2 for built-in sets):
   - **Tag size** (mm, > 0) for each tag
   - **Pose**: x/y/z and yaw/pitch/roll, with numeric validation
-  - **Add tag**: by ID (a non-negative integer that is unique in the set), with a default pose at the WPIBlue origin
+  - **Add tag**: by ID (a non-negative integer that is unique in the set), with a default pose at field center
   - **Delete tag**, with confirmation
 - **R-5.6.4** Edits are made on a draft, with explicit Save and Cancel. Cancel throws away the draft.
 - **R-5.6.5** Changing the `type` is not exposed (it is always `frc`).
 
 ### 5.7 2D top-down map
 
-- **R-5.7.1** An SVG map that fits its container; on the set detail Map tab it fills the space below the tag-count label. It draws the field outline (the set's field size, R-3.3.4, enlarged to include any tags outside it) and the WPIBlue origin and axes at the blue-alliance corner.
+- **R-5.7.1** An SVG map that fits its container; on the set detail Map tab it fills the space below the tag-count label. It draws the field outline (the set's field size, R-3.3.4, enlarged to include any tags outside it) and the origin and axes at field center. +X (the blue alliance wall) is on the right.
 - **R-5.7.4** Pinch to zoom (1x–12x, about the pinch point), drag to pan, double-tap to reset. Markers, labels and tap areas scale with the zoom; a tap selects the nearest tag within twice the marker radius.
 - **R-5.7.2** Each tag is drawn as a marker at (x, y) with an arrow showing its facing direction (the tag normal projected onto XY) and its ID label. Tapping a tag opens it in the editor (R-5.7.4).
 - **R-5.7.3** Comparison mode: old poses are drawn as hollow/grey markers and new poses as filled markers, with a line between them.
 
 ### 5.8 JSON view
 
-- **R-5.8.1** Read-only, monospaced, scrollable view of the exact `.fmap` that would be exported, with a "Copy to clipboard" button.
+- **R-5.8.1** Read-only, monospaced, scrollable view of the exact WPILib field JSON that would be exported, with a "Copy to clipboard" button.
 
 ### 5.9 Import and export
 
-- **R-5.9.1** **Export**: write `<name>.fmap` (the name sanitized for file systems) to the cache directory and open the OS share sheet (`expo-sharing`).
+- **R-5.9.1** **Export**: a choice of WPILib JSON (PhotonVision) or `.fmap` (Limelight). Write `<name>.json` or `<name>.fmap` (the name sanitized for file systems) to the cache directory and open the OS share sheet (`expo-sharing`).
 - **R-5.9.2** **Import**: pick a `.fmap` or `.json` file (`expo-document-picker`), then:
-  - validate it against the schema (§3.1)
+  - tell the format apart by its content and validate it against the schema (§3.1 or §3.4)
   - preview the tag count and any errors or warnings
   - ask for a set name, then save it
 - **R-5.9.3** Import validation rejects:
   - invalid JSON or missing keys
-  - a non-`frc` type (the error explains this)
+  - a non-`frc` type or program (the error explains this)
+  - a WPILib layout from 2026 or earlier, which uses the old blue-corner origin (the error explains this)
   - a wrong family
   - duplicate IDs (when `unique` is 1)
   - a non-16-length transform
   - a bottom row that is not `0,0,0,1`
-  - a non-orthonormal rotation (tolerance 1e-3)
+  - a non-orthonormal rotation or a non-unit quaternion (tolerance 1e-3)
 
   A rotation that is within tolerance but not exact is silently re-orthonormalized.
 
@@ -230,7 +240,7 @@ Alignment is always a **4-DoF** fit: rotation about the vertical axis (yaw) plus
 
 - App store / Play Store public release
 - Pushing maps directly to a Limelight (REST upload)
-- WPILib `AprilTagFieldLayout` JSON import/export
+- Importing or exporting WPILib layouts from 2026 or earlier
 - 3D viewer
 - Map types other than `frc`, and tag families other than `apriltag3_36h11_classic`
 - Non-unique (repeated) tags

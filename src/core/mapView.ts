@@ -1,5 +1,5 @@
 /**
- * Geometry for the zoomable top-down map: field-centered meters ↔ SVG viewBox units ↔ screen
+ * Geometry for the zoomable top-down map: field-centered (WPILib 2027 frame) meters ↔ SVG viewBox units ↔ screen
  * pixels, and hit-testing taps against tag markers at the current zoom.
  */
 
@@ -29,7 +29,7 @@ export function fit(bounds: MapBounds, layout: Layout) {
   return { k, ox: (layout.width - vbW * k) / 2, oy: (layout.height - vbH * k) / 2 };
 }
 
-/** Screen pixel of a field-centered point at the current zoom. */
+/** Screen pixel of a field-centered (WPILib 2027 frame) point at the current zoom. */
 export function fieldToScreen(
   x: number,
   y: number,

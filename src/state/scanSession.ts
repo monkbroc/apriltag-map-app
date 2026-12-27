@@ -24,7 +24,7 @@ interface ScanSessionState {
   paused: boolean;
   /** Tags excluded from the alignment fit (R-5.4.4). */
   excludedIds: number[];
-  /** Fresh mode: hand-entered WPIBlue field poses of the reference tags (R-5.4.2). */
+  /** Fresh mode: hand-entered WPILib 2027 field poses of the reference tags (R-5.4.2). */
   freshReferences: Record<number, PoseFields>;
   /** True once the default reference tag was picked, so the user can untick it (R-5.4.2). */
   freshDefaultApplied: boolean;

@@ -89,10 +89,10 @@ export default function SetDetailScreen() {
       ) : null}
       {tab === 'table' ? (
         <ScrollView contentContainerStyle={styles.pad}>
-          <TagTable fiducials={set.fiducials} field={fieldOf(set)} onTagPress={editTag} />
+          <TagTable fiducials={set.fiducials} onTagPress={editTag} />
         </ScrollView>
       ) : null}
-      {tab === 'json' ? <JsonView fiducials={set.fiducials} /> : null}
+      {tab === 'json' ? <JsonView set={set} /> : null}
       {actions.element}
       {copy.element}
     </Screen>

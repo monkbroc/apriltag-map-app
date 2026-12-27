@@ -1,38 +1,28 @@
 /**
- * Field frames. The .fmap file uses a field-centered origin (what Limelight's map files use),
- * while the app shows and edits poses in WPIBlue: origin at the blue-alliance corner, same axes,
- * all coordinates positive on the field (Limelight "Field Space (FRC WPIBlue)", WPILib).
+ * Field frames. Both have their origin at field center on the floor with +Z up, and differ by a
+ * half turn about Z:
+ *
+ * - Stored frame: +X toward the red alliance wall. Used by Limelight's .fmap files, and by every
+ *   `Fiducial.transform` in the app (including tag sets already saved on phones).
+ * - WPILib 2027 frame: +X toward the blue alliance wall (wpilibsuite/allwpilib#9590). Used by the
+ *   WPILib field JSON and by everything the user sees or types.
+ *
+ * See docs/field-format.md.
  */
 import { DEFAULT_FIELD } from './config';
-import { mat4FromRT, rotationOf, translationOf, type Mat4 } from './math';
-import type { PoseFields } from './pose';
-import type { FieldDimensions } from './types';
+import type { Mat4 } from './math';
+import type { FieldInfo } from './types';
 
-/** Field size for a set, falling back to the default FRC field. */
-export function fieldOf(set: { field?: FieldDimensions }): FieldDimensions {
+/** Field info for a set, falling back to the default FRC field. */
+export function fieldOf(set: { field?: FieldInfo }): FieldInfo {
   return set.field ?? DEFAULT_FIELD;
 }
 
-function shift(t: Mat4, dx: number, dy: number): Mat4 {
-  const [x, y, z] = translationOf(t);
-  return mat4FromRT(rotationOf(t), [x + dx, y + dy, z]);
+/** Stored (.fmap) frame → WPILib 2027 frame: a half turn about field Z. */
+export function toWpilib(t: Mat4): Mat4 {
+  // Rz(180°) negates the first two rows. `0 - v` avoids -0, which would flip atan2 to -180°.
+  return t.map((v, i) => (i < 8 ? 0 - v : v));
 }
 
-/** Field-centered (.fmap) → WPIBlue. */
-export function toWpiBlue(t: Mat4, field: FieldDimensions): Mat4 {
-  return shift(t, field.lengthM / 2, field.widthM / 2);
-}
-
-/** WPIBlue → field-centered (.fmap). */
-export function fromWpiBlue(t: Mat4, field: FieldDimensions): Mat4 {
-  return shift(t, -field.lengthM / 2, -field.widthM / 2);
-}
-
-/** Same as `fromWpiBlue` for editable pose fields (rotation is unchanged between the frames). */
-export function poseFromWpiBlue(p: PoseFields, field: FieldDimensions): PoseFields {
-  return { ...p, x: p.x - field.lengthM / 2, y: p.y - field.widthM / 2 };
-}
-
-export function poseToWpiBlue(p: PoseFields, field: FieldDimensions): PoseFields {
-  return { ...p, x: p.x + field.lengthM / 2, y: p.y + field.widthM / 2 };
-}
+/** WPILib 2027 frame → stored (.fmap) frame. The half turn is its own inverse. */
+export const fromWpilib = toWpilib;

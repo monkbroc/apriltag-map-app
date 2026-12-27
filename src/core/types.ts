@@ -5,7 +5,7 @@ export interface Fiducial {
   id: number;
   /** Tag size in millimeters. */
   size: number;
-  /** 4x4 row-major tag-to-field transform; translation in meters. */
+  /** 4x4 row-major tag-to-field transform in the stored (.fmap) frame, see fieldFrame.ts; meters. */
   transform: Mat4;
   family: string;
   unique: number;
@@ -13,15 +13,19 @@ export interface Fiducial {
   observationCount?: number;
 }
 
-/** Contents of an .fmap file. */
-export interface FmapDoc {
-  type: string;
-  fiducials: Fiducial[];
-}
+/** Result of parsing an imported map. `field` is set when the file describes its field. */
+export type ParseResult =
+  { ok: true; fiducials: Fiducial[]; field?: FieldInfo } | { ok: false; errors: string[] };
 
 export interface FieldDimensions {
   lengthM: number;
   widthM: number;
+}
+
+/** Field size plus the labels written to WPILib field JSON. */
+export interface FieldInfo extends FieldDimensions {
+  season?: string;
+  game?: string;
 }
 
 /** A saved (or built-in) tag set. */
@@ -34,6 +38,6 @@ export interface TagSet {
   fiducials: Fiducial[];
   /** True for read-only sets that ship with the app. */
   builtin?: boolean;
-  /** Field outline for the map view, when known. */
-  field?: FieldDimensions;
+  /** Field outline for the map view, and labels for the WPILib export, when known. */
+  field?: FieldInfo;
 }

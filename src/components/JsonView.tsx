@@ -2,16 +2,16 @@ import * as Clipboard from 'expo-clipboard';
 import { useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { serializeFmap } from '@/core/fmap';
-import type { Fiducial } from '@/core/types';
+import type { TagSet } from '@/core/types';
+import { serializeWpilibField } from '@/core/wpilib';
 
 import { spacing, useTheme } from './theme';
 import { Button } from './ui';
 
-/** Read-only view of the exact .fmap that would be exported (R-5.8). */
-export function JsonView({ fiducials }: { fiducials: readonly Fiducial[] }) {
+/** Read-only view of the exact WPILib field JSON that would be exported (R-5.8). */
+export function JsonView({ set }: { set: TagSet }) {
   const t = useTheme();
-  const text = useMemo(() => serializeFmap(fiducials), [fiducials]);
+  const text = useMemo(() => serializeWpilibField(set), [set]);
   const [copied, setCopied] = useState(false);
 
   return (
@@ -25,7 +25,7 @@ export function JsonView({ fiducials }: { fiducials: readonly Fiducial[] }) {
         }}
       />
       <ScrollView style={[styles.box, { borderColor: t.border, backgroundColor: t.surface }]}>
-        <Text selectable testID="fmap-json" style={[styles.code, { color: t.text }]}>
+        <Text selectable testID="field-json" style={[styles.code, { color: t.text }]}>
           {text}
         </Text>
       </ScrollView>
