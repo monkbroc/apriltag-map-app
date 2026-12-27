@@ -69,7 +69,7 @@ describe('serializeWpilibField', () => {
       fiducials: [{ ...tag(5, 0, [1.23456789, -0.0000001, 2]), observationCount: 12 }, tag(2)],
     });
     const json = JSON.parse(text);
-    expect(json).toMatchObject({ name: 'Mine', season: '2027', game: 'Custom', program: 'frc' });
+    expect(json).toMatchObject({ name: 'Mine', season: '2027', game: 'BIOCORE', program: 'frc' });
     expect(json['field-dimensions']).toEqual({ length: 16.541, width: 8.069 });
     expect(json['field-tags'].map((t: { ID: number }) => t.ID)).toEqual([2, 5]);
     expect(json['field-tags'][1].pose.translation).toEqual({ x: 1.234568, y: 0, z: 2 });

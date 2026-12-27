@@ -69,7 +69,7 @@ Each saved tag set also stores this metadata:
 ### 3.4 WPILib 2027 field JSON
 
 - **R-3.4.1** Output is a JSON object with `name`, `season`, `game`, `program`, `field-dimensions` (`length` and `width` in meters) and `field-tags`. Each tag has an `ID` and a `pose` with a `translation` (`x`, `y`, `z` in meters) and a `rotation.quaternion` (`W`, `X`, `Y`, `Z`).
-- **R-3.4.2** `name` is the tag set's name and `program` is always `"frc"`. `season` and `game` are the set's own, or `"2027"` and `"Custom"`.
+- **R-3.4.2** `name` is the tag set's name and `program` is always `"frc"`. `season` and `game` are the set's own, or `"2027"` and `"BIOCORE"`.
 - **R-3.4.3** Poses are in the WPILib 2027 frame (R-3.3.4).
 - **R-3.4.4** Tags are written sorted by `ID`, translations with at most 6 decimal places and quaternions with at most 9. Of the two equal quaternions, the one whose first non-zero component is positive is written.
 - **R-3.4.5** The format has no tag size, family or `unique`. Imported tags get the default size (R-4.4).

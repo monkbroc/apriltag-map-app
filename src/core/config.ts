@@ -44,7 +44,7 @@ export const PROGRAM = 'frc';
 
 /** Season and game written to WPILib field JSON when a set has none of its own (R-3.4.2). */
 export const DEFAULT_SEASON = '2027';
-export const DEFAULT_GAME = 'Custom';
+export const DEFAULT_GAME = 'BIOCORE';
 
 /**
  * Field size used when a set has no field of its own (fresh scans, .fmap imports): the FRC 2026 welded field, from WPILib.

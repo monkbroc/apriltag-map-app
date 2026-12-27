@@ -34,7 +34,7 @@ References:
 
 - Lengths are in meters. The pose is the center of the tag.
 - `season` and `game` are labels. The app keeps those of an imported file and otherwise writes
-  `2027` and `Custom`.
+  `2027` and `BIOCORE`.
 - Tag size is not in the format. Set it in PhotonVision. Imported tags get the app's default size
   (165.1 mm).
 - `field-image` is optional. The app ignores it on import and does not write it.
